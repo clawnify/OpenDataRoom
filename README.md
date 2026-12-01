@@ -59,6 +59,8 @@ pnpm typecheck
 
 [![Deploy with Clawnify](https://app.clawnify.com/deploy-badge.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenDataRoom)
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/data-room?utm_source=github&utm_medium=readme&utm_campaign=OpenDataRoom): working internal apps you add to your workspace and adapt to your business.
+
 One click provisions the app with its database and storage, wires it to your
 AI employee, and serves it on your own URL. From then on you just say "send
 the deck to jane@fund.vc" — the agent shares it, watches the read, and tells
