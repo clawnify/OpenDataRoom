@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Link as LinkIcon } from "lucide-react";
 import { timeAgo, type Link, type LinkInput } from "../api";
-import { Badge, Button, Chip, ConfirmDialog, Empty, Field, Input, Modal, Textarea, Toggle } from "./ui";
+import { Badge, Button, Chip, ConfirmDialog, Empty, Field, Input, Modal, Textarea, Tip, Toggle } from "./ui";
 
 function isExpired(link: Link): boolean {
   if (!link.expires_at) return false;
@@ -16,19 +16,20 @@ function CopyUrl({ url }: { url: string }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <span className="data truncate text-[0.8125rem] text-muted">{url.replace(/^https?:\/\//, "")}</span>
-      <button
-        type="button"
-        aria-label="Copy link URL"
-        title="Copy link URL"
-        className="rounded-sm p-1 text-muted transition-colors hover:bg-sunken hover:text-foreground"
-        onClick={async () => {
-          await navigator.clipboard.writeText(url);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        {copied ? <Check className="size-3.5" strokeWidth={2.5} /> : <Copy className="size-3.5" />}
-      </button>
+      <Tip label={copied ? "Copied" : "Copy link URL"}>
+        <button
+          type="button"
+          aria-label="Copy link URL"
+          className="inline-flex size-6 items-center justify-center rounded-sm text-muted transition-colors hover:bg-sunken hover:text-foreground"
+          onClick={async () => {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          {copied ? <Check className="size-3.5" strokeWidth={2.5} /> : <Copy className="size-3.5" />}
+        </button>
+      </Tip>
     </span>
   );
 }
@@ -147,7 +148,7 @@ export function LinkDialog({
           </Field>
         </div>
         <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={saving}>
             {editing ? "Save link" : "Create link"}
           </Button>
@@ -184,33 +185,33 @@ export function LinksTable({
   return (
     <>
       <div className="-mx-6 overflow-x-auto">
-        <table className="w-full text-[0.8125rem]">
+        <table className="w-full text-[0.8125rem] leading-5">
           <thead>
-            <tr className="border-y border-border bg-sunken text-left text-xs font-semibold tracking-[0.04em] text-muted">
-              <th className="px-3 py-2.5 first:pl-6">Link</th>
-              <th className="px-3 py-2.5">URL</th>
-              <th className="px-3 py-2.5">Access</th>
-              <th className="data px-3 py-2.5 text-right">Views</th>
-              <th className="px-3 py-2.5">Last viewed</th>
-              <th className="px-3 py-2.5">Status</th>
-              <th className="px-3 py-2.5 last:pr-6"></th>
+            <tr className="border-b border-border text-left text-muted">
+              <th className="h-8 whitespace-nowrap px-3 font-medium first:pl-6">Link</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium">URL</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium">Access</th>
+              <th className="data h-8 whitespace-nowrap px-3 font-medium text-right">Views</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium">Last viewed</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium">Status</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium last:pr-6"></th>
             </tr>
           </thead>
           <tbody>
             {links.map((l) => {
               const expired = isExpired(l);
               return (
-                <tr key={l.id} className="border-b border-border transition-colors hover:bg-sunken">
-                  <td className="max-w-48 truncate px-3 py-2.5 font-medium first:pl-6">
+                <tr key={l.id} className="border-b border-rule transition-colors hover:bg-sunken">
+                  <td className="max-w-48 truncate px-3 py-1.5 font-medium first:pl-6">
                     <span className="inline-flex items-center gap-1.5">
                       <LinkIcon className="size-3.5 shrink-0 text-muted" />
                       {l.name || "Untitled link"}
                     </span>
                   </td>
-                  <td className="max-w-72 px-3 py-2.5">
+                  <td className="max-w-72 px-3 py-1.5">
                     <CopyUrl url={l.url} />
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-1.5">
                     <span className="inline-flex flex-wrap gap-1">
                       {l.require_email === 1 ? <Chip>email</Chip> : null}
                       {l.has_passcode ? <Chip>passcode</Chip> : null}
@@ -223,9 +224,9 @@ export function LinksTable({
                       {l.require_email !== 1 && !l.has_passcode && !l.allow_list ? <Chip>open</Chip> : null}
                     </span>
                   </td>
-                  <td className="data px-3 py-2.5 text-right">{l.visit_count ?? 0}</td>
-                  <td className="px-3 py-2.5 text-muted">{timeAgo(l.last_viewed_at)}</td>
-                  <td className="px-3 py-2.5">
+                  <td className="data whitespace-nowrap px-3 py-1.5 text-right">{l.visit_count ?? 0}</td>
+                  <td className="px-3 py-1.5 text-muted">{timeAgo(l.last_viewed_at)}</td>
+                  <td className="px-3 py-1.5">
                     {expired ? (
                       <Badge tone="warning">Expired</Badge>
                     ) : l.is_active === 1 ? (
@@ -234,18 +235,16 @@ export function LinksTable({
                       <Badge>Off</Badge>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right last:pr-6">
+                  <td className="px-3 py-1.5 text-right last:pr-6">
                     <span className="inline-flex gap-1">
                       <Button variant="ghost" onClick={() => setEditing(l)}>
                         Edit
                       </Button>
-                      <Button
-                        variant="ghost"
-                        title={l.is_active === 1 ? "Turn the link off (analytics are kept)" : "Turn the link back on"}
-                        onClick={() => onUpdate(l.id, { is_active: l.is_active !== 1 })}
-                      >
-                        {l.is_active === 1 ? "Turn off" : "Turn on"}
-                      </Button>
+                      <Tip label={l.is_active === 1 ? "Turn the link off (analytics are kept)" : "Turn the link back on"}>
+                        <Button variant="ghost" onClick={() => onUpdate(l.id, { is_active: l.is_active !== 1 })}>
+                          {l.is_active === 1 ? "Turn off" : "Turn on"}
+                        </Button>
+                      </Tip>
                       <Button variant="danger" onClick={() => setDeleting(l)}>
                         Delete
                       </Button>

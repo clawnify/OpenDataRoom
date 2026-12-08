@@ -21,8 +21,9 @@ export default function App() {
   return (
     /* Column on a phone, row from md: the SDK lays the nav out as a horizontal
        strip under 768px, which only works if the shell stacks it ABOVE the
-       content rather than beside it. */
-    <div className="flex min-h-dvh flex-col md:flex-row">
+       content rather than beside it. The shell is the viewport's height and
+       only the page scrolls, so the rail and its brand row stay put. */
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden md:flex-row">
       {/* flex, so the SDK's <aside> stretches to the row height as a direct
           child would. Below md the SDK renders the same markup as a scrolling
           strip, which is why this app no longer carries a drawer of its own. */}
@@ -36,7 +37,7 @@ export default function App() {
         />
       </div>
 
-      <main className="min-w-0 flex-1">
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <Routes>
           <Route path="/" element={<Navigate to="/documents" replace />} />
           <Route path="/documents" element={<Documents />} />

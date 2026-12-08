@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { api, type Settings as SettingsData } from "../api";
-import { Button, Card, Eyebrow, Field, Input, Toolbar, Zone } from "../components/ui";
+import { Button, Card, Field, Input, SectionTitle, Skeleton, Toolbar, Zone } from "../components/ui";
 
 export default function Settings() {
   const [settings, setSettings] = useState<SettingsData | null>(null);
@@ -45,7 +45,24 @@ export default function Settings() {
     }
   };
 
-  if (!settings) return <Toolbar title="Settings" />;
+  if (!settings) {
+    return (
+      <>
+        <Toolbar title="Settings" />
+        <div aria-busy="true" className="max-w-2xl p-6">
+          <Card>
+            {[0, 1].map((i) => (
+              <Zone key={i}>
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="mt-5 h-3 w-32" />
+                <Skeleton className="mt-2 h-8 w-full rounded-sm" />
+              </Zone>
+            ))}
+          </Card>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -54,7 +71,7 @@ export default function Settings() {
         <form onSubmit={save}>
           <Card>
             <Zone>
-              <Eyebrow>Branding</Eyebrow>
+              <SectionTitle>Branding</SectionTitle>
               <div className="mt-4 space-y-4">
                 <Field label="Company name" hint="Shown in the viewer header and on data room covers.">
                   <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="e.g. Northwind Capital" />
@@ -73,7 +90,7 @@ export default function Settings() {
               </div>
             </Zone>
             <Zone>
-              <Eyebrow>Logo</Eyebrow>
+              <SectionTitle>Logo</SectionTitle>
               <div className="mt-4 flex items-center gap-4">
                 {settings.has_logo ? (
                   <img
@@ -82,7 +99,7 @@ export default function Settings() {
                     className="h-8 w-auto rounded-sm border border-border bg-surface p-1"
                   />
                 ) : (
-                  <span className="text-[0.8125rem] text-faint">No logo uploaded</span>
+                  <span className="text-[0.8125rem] text-muted">No logo uploaded</span>
                 )}
                 <input
                   ref={fileInput}
@@ -100,7 +117,7 @@ export default function Settings() {
                   {settings.has_logo ? "Replace logo" : "Upload logo"}
                 </Button>
               </div>
-              <p className="mt-2 text-[0.6875rem] text-faint">PNG, JPEG, SVG or WebP, up to 2 MB. Shown at 24px tall.</p>
+              <p className="mt-2 text-xs text-muted">PNG, JPEG, SVG or WebP, up to 2 MB. Shown at 24px tall.</p>
             </Zone>
             <Zone>
               <div className="flex items-center justify-between">
