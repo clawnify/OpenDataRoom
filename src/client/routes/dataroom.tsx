@@ -69,8 +69,8 @@ export default function DataroomDetail() {
     <>
       <Toolbar
         title={
-          <span className="inline-flex items-center gap-2">
-            <RouterLink to="/datarooms" aria-label="Back to data rooms" className="rounded-sm p-1 text-muted transition-colors hover:bg-sunken hover:text-foreground">
+          <span className="inline-flex items-center gap-2 align-top">
+            <RouterLink to="/datarooms" aria-label="Back to data rooms" className="-my-1 rounded-sm p-1 text-muted transition-colors hover:bg-sunken hover:text-foreground">
               <ArrowLeft className="size-4" />
             </RouterLink>
             {room.name}
