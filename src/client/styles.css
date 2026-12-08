@@ -24,20 +24,24 @@
   --muted: #646360;
   --faint: #9a9893;           /* placeholders and disabled only */
   --border: #e5e3de;
+  --rule: #f1f1f1;            /* the rules between a table's rows, a step lighter than border */
+  --hover: rgba(0, 0, 0, 0.03);    /* a row under the pointer */
+  --selected: rgba(0, 0, 0, 0.04); /* the active nav row: neutral, never the accent */
   --link: #1b1a19;            /* ink — links are NEVER blue; the underline is the affordance */
   /* ── Action: the ONE solid button per screen is ink ── */
   --primary: #1b1a19;
   --primary-hover: #333130;
   --on-primary: #ffffff;
   /* ── Accent: this app's own hue (H 184.7, the teal in icon.svg). It marks
-        identity — the app icon, count badges and the focus ring — and doubles
-        as the single data hue the charts already used. ── */
+        identity (the app icon and count badges) and doubles as the single
+        data hue the charts already used. Never the focus ring. ── */
   --accent: #319287;
   --accent-hover: #287b71;
   --accent-tint: #d4f9f3;
   --accent-text: #2b5c56;
   --on-accent: #ffffff;
-  --ring: #319287;            /* focus ring = the accent solid */
+  --ring: #1b1a19;            /* focus is ink, never the accent: a coloured ring reads as an error */
+  --ring-halo: #edebe7;       /* the 3px halo around a focused field */
   --chart: #319287;           /* one data hue, now the same derived value */
   /* ── Status: hue only differs; L and C% are shared ── */
   --info: #173ec4;
@@ -76,6 +80,9 @@
     --muted: #c0bdb9;
     --faint: #82807c;
     --border: #2e2e2c;
+    --rule: #252422;
+    --hover: rgba(255, 255, 255, 0.04);
+    --selected: rgba(255, 255, 255, 0.06);
     --link: #efeeed;
     --primary: #efeeed;       /* the solid ink button inverts to a light one */
     --primary-hover: #d6d4d1;
@@ -84,7 +91,8 @@
     --accent-hover: #4bb9ac;
     --accent-tint: #1a2a28;
     --accent-text: #86d5ca;
-    --ring: #3c978d;
+    --ring: #efeeed;          /* ink inverts, like the primary button */
+    --ring-halo: #2e2e2c;
     --chart: #3c978d;
     --info: #b5c4e5;
     --info-tint: #12234f;
@@ -104,6 +112,7 @@
     --edge-raised: inset 0 0 0 1px var(--border);
     --edge-float: inset 0 0 0 1px var(--border);
     --edge-solid: none;
+    color-scheme: dark;       /* native controls (the folder picker, date field, scrollbars) follow */
   }
 }
 
@@ -115,7 +124,9 @@
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-border: var(--border);
+  --color-rule: var(--rule);
   --color-ring: var(--ring);
+  --color-ring-halo: var(--ring-halo);
   --color-link: var(--link);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -169,6 +180,12 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Quiet scrollbars everywhere: a thin thumb in the border tone on no track.
+     On every element, because scrollbar-width is not inherited. */
+  * {
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 @layer base {
@@ -204,14 +221,11 @@
     line-height: 1.2;
     color: var(--muted);
   }
-  /* The one sanctioned uppercase: the label above a KPI value. */
-  .stat-label {
-    font-size: 0.6875rem;
+  /* A card's title row: heading-2, 17px semibold, sentence case. */
+  .card-title {
+    font-size: 1.0625rem;
     font-weight: 600;
-    line-height: 1;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
+    line-height: 1.3;
   }
 }
 
@@ -234,14 +248,15 @@ aside.cn-nav {
   background: var(--sidebar);
   color: var(--foreground);
 }
+/* The SDK's brand row is already 40px, the page toolbar's height, so the rule
+   runs across; 16px in lines its glyph up with the row icons. */
 aside.cn-nav .cn-nav-brand {
-  height: 3.5rem;                       /* = the page toolbar, so the rule runs across */
   padding: 0 1rem;
-  border-bottom: 1px solid var(--sidebar-border);
+  border-bottom-color: var(--sidebar-border);
   font-size: 0.9375rem;
   font-weight: 600;
 }
-aside.cn-nav a.cn-nav-brand:hover { background: rgba(0, 0, 0, 0.03); }
+aside.cn-nav a.cn-nav-brand:hover { background: var(--hover); }
 aside.cn-nav .cn-nav-brand > svg { color: var(--accent); }
 aside.cn-nav .cn-nav-eyebrow {
   margin: 0 0 0.125rem;
@@ -262,15 +277,34 @@ aside.cn-nav .cn-nav-item {
   letter-spacing: -0.01em;
   color: var(--foreground);
 }
-aside.cn-nav .cn-nav-item:hover { background: rgba(0, 0, 0, 0.03); }
+aside.cn-nav .cn-nav-item:hover { background: var(--hover); }
 aside.cn-nav .cn-nav-item[data-active] {
-  background: rgba(0, 0, 0, 0.04);      /* neutral, not the accent */
+  background: var(--selected);          /* neutral, not the accent */
   color: var(--foreground);
   font-weight: 500;
 }
 aside.cn-nav .cn-nav-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 aside.cn-nav .cn-nav-count { font-size: 0.75rem; color: var(--muted); }
 aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted); }
+
+/* On a phone the SDK hides the brand row, and with it the only way back to
+   the home page (the item marked `home`). Keep it as the strip's first stop. */
+@media (max-width: 767px) {
+  aside.cn-nav { border-bottom-color: var(--sidebar-border); }
+  aside.cn-nav .cn-nav-brand {
+    display: flex;
+    flex-shrink: 0;
+    height: 1.75rem;
+    margin: 0.5rem 0 0.5rem 0.75rem;
+    padding: 0 0.625rem;
+    border-bottom: 0;
+    border-radius: 9px;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  aside.cn-nav .cn-nav-brand[data-active] { background: var(--selected); }
+  aside.cn-nav .cn-nav-groups { padding-left: 0.25rem; scrollbar-width: none; }
+}
 
 /* Rail geometry — only where the SDK actually draws a rail. Below this the SDK
    lays the same markup out as a scrolling strip, and it must be left to. */
@@ -283,12 +317,6 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted); }
   aside.cn-nav .cn-nav-group + .cn-nav-group { margin-top: 0.75rem; }
   aside.cn-nav .cn-nav-item { margin: 0; }
   aside.cn-nav .cn-nav-footer { padding: 0.5rem; border-top: 1px solid var(--sidebar-border); }
-}
-
-@media (prefers-color-scheme: dark) {
-  aside.cn-nav a.cn-nav-brand:hover,
-  aside.cn-nav .cn-nav-item:hover { background: rgba(255, 255, 255, 0.04); }
-  aside.cn-nav .cn-nav-item[data-active] { background: rgba(255, 255, 255, 0.06); }
 }
 
 /* iOS Safari zooms the whole page when a focused control's font is under 16px,

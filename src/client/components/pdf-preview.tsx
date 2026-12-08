@@ -61,10 +61,10 @@ export default function PdfPreview({ url, name, onClose }: { url: string; name: 
   }, [pdf, pageNumber]);
 
   return <dialog ref={dialog} aria-label={`Preview ${name}`} onCancel={event => { event.preventDefault(); onClose(); }}
-    className="m-auto max-h-[90vh] w-[calc(100%_-_2rem)] max-w-2xl rounded-lg border border-border bg-surface p-0 text-foreground shadow-float backdrop:bg-foreground/25">
+    className="m-auto max-h-[90vh] w-[calc(100%_-_2rem)] max-w-2xl rounded-lg bg-surface p-0 text-foreground shadow-float backdrop:bg-foreground/25">
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-3">
       <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</h2>
-      <a href={url} download={name} className="text-sm underline">Download PDF</a>
+      <a href={url} download={name} className="link text-sm">Download PDF</a>
       <Button onClick={onClose}>Close preview</Button>
     </div>
     <div className="bg-sunken p-4" aria-busy={rendering}>

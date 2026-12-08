@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Download, Plus } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Eye, Plus } from "lucide-react";
 import {
   api,
   fmtBytes,
@@ -14,7 +14,7 @@ import {
 } from "../api";
 import { PageBarChart } from "../components/chart";
 import { LinkDialog, LinksTable } from "../components/links";
-import { Button, Card, CompletionRing, ConfirmDialog, Empty, Eyebrow, Stat, Toolbar, Zone } from "../components/ui";
+import { Button, Card, CompletionRing, ConfirmDialog, Empty, SectionTitle, Skeleton, Stat, TableSkeleton, Toolbar, Zone } from "../components/ui";
 
 const PdfPreview = lazy(() => import("../components/pdf-preview"));
 
@@ -60,12 +60,38 @@ export default function DocumentDetail() {
   if (missing) {
     return (
       <>
-        <Toolbar title="Document not found" />
+        <Toolbar title="Document not found" back={{ to: "/documents", label: "Back to documents" }} />
         <Empty title="This document no longer exists." action={<Button onClick={() => navigate("/documents")}>Back to documents</Button>} />
       </>
     );
   }
-  if (!doc || !analytics) return <Toolbar title="…" />;
+  if (!doc || !analytics) {
+    return (
+      <>
+        <Toolbar title={<Skeleton className="h-3 w-48" />} back={{ to: "/documents", label: "Back to documents" }} />
+        <div aria-busy="true" className="space-y-6 p-6">
+          <Card>
+            <Zone>
+              <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-5 w-12" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                ))}
+              </div>
+            </Zone>
+            <Zone>
+              <Skeleton className="h-32 w-full rounded-md" />
+            </Zone>
+          </Card>
+          <div className="-mx-6">
+            <TableSkeleton rows={3} />
+          </div>
+        </div>
+      </>
+    );
+  }
 
   const t = analytics.totals;
   const visitPages = Math.max(1, Math.ceil(visitTotal / 25));
@@ -73,33 +99,27 @@ export default function DocumentDetail() {
   return (
     <>
       <Toolbar
-        title={
-          <span className="inline-flex items-center gap-2">
-            <RouterLink to="/documents" aria-label="Back to documents" className="rounded-sm p-1 text-muted transition-colors hover:bg-sunken hover:text-foreground">
-              <ArrowLeft className="size-4" />
-            </RouterLink>
-            {doc.name}
-          </span>
-        }
+        title={doc.name}
+        back={{ to: "/documents", label: "Back to documents" }}
         subtitle={`${doc.page_count} pages · ${fmtBytes(doc.size_bytes)} · added ${fmtDate(doc.created_at)}`}
       >
         <Button onClick={() => setPreviewing(true)}>
-          <Download className="size-4" />
-          Preview
+          <Eye className="size-4" />
+          <span className="sr-only sm:not-sr-only">Preview</span>
         </Button>
         <Button variant="danger" onClick={() => setConfirmDelete(true)}>
           Delete
         </Button>
         <Button variant="primary" onClick={() => setCreating(true)}>
           <Plus className="size-4" />
-          Create link
+          <span className="sr-only sm:not-sr-only">Create link</span>
         </Button>
       </Toolbar>
 
       <div className="space-y-6 p-6">
         <Card>
           <Zone>
-            <Eyebrow right={`${t.visits} ${t.visits === 1 ? "visit" : "visits"}`}>Engagement</Eyebrow>
+            <SectionTitle>Engagement</SectionTitle>
             <div className="mt-4 grid grid-cols-2 gap-6 sm:grid-cols-4">
               <Stat label="Visits" value={t.visits} meta={`${t.unique_viewers} unique ${t.unique_viewers === 1 ? "viewer" : "viewers"}`} />
               <Stat label="Avg. time" value={fmtDuration(t.avg_seconds)} meta={`${fmtDuration(t.total_seconds)} total`} />
@@ -108,7 +128,7 @@ export default function DocumentDetail() {
             </div>
           </Zone>
           <Zone>
-            <Eyebrow right={`avg seconds per page · ${doc.page_count} pages`}>Time per page</Eyebrow>
+            <SectionTitle right={`average seconds per page · ${doc.page_count} pages`}>Time per page</SectionTitle>
             <div className="mt-4">
               {analytics.per_page.length ? (
                 <PageBarChart perPage={analytics.per_page} pageCount={analytics.page_count} />
@@ -121,7 +141,7 @@ export default function DocumentDetail() {
 
         <section>
           <div className="mb-3">
-            <Eyebrow right={`${links.length}`}>Links</Eyebrow>
+            <SectionTitle count={links.length}>Links</SectionTitle>
           </div>
           <LinksTable
             links={links}
@@ -139,34 +159,34 @@ export default function DocumentDetail() {
 
         <section>
           <div className="mb-3">
-            <Eyebrow right={`${visitTotal}`}>Visits</Eyebrow>
+            <SectionTitle count={visitTotal}>Visits</SectionTitle>
           </div>
           {visits.length === 0 ? (
             <Empty title="No visits yet" hint="Send a link — every open lands here with reading time and completion." />
           ) : (
             <div className="-mx-6 overflow-x-auto">
-              <table className="w-full text-[0.8125rem]">
+              <table className="w-full text-[0.8125rem] leading-5">
                 <thead>
-                  <tr className="border-y border-border bg-sunken text-left text-xs font-semibold tracking-[0.04em] text-muted">
-                    <th className="px-3 py-2.5 first:pl-6">Visitor</th>
-                    <th className="px-3 py-2.5">Link</th>
-                    <th className="data px-3 py-2.5 text-right">Duration</th>
-                    <th className="px-3 py-2.5">Completion</th>
-                    <th className="data px-3 py-2.5 text-right">Downloads</th>
-                    <th className="px-3 py-2.5 last:pr-6">When</th>
+                  <tr className="border-b border-border text-left text-muted">
+                    <th className="h-8 whitespace-nowrap px-3 font-medium first:pl-6">Visitor</th>
+                    <th className="h-8 whitespace-nowrap px-3 font-medium">Link</th>
+                    <th className="data h-8 whitespace-nowrap px-3 font-medium text-right">Duration</th>
+                    <th className="h-8 whitespace-nowrap px-3 font-medium">Completion</th>
+                    <th className="data h-8 whitespace-nowrap px-3 font-medium text-right">Downloads</th>
+                    <th className="h-8 whitespace-nowrap px-3 font-medium last:pr-6">When</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visits.map((v) => (
-                    <tr key={v.id} className="border-b border-border transition-colors hover:bg-sunken">
-                      <td className="px-3 py-2.5 font-medium first:pl-6">{v.email || "Anonymous"}</td>
-                      <td className="max-w-40 truncate px-3 py-2.5 text-muted">{v.link_name || "Untitled link"}</td>
-                      <td className="data px-3 py-2.5 text-right">{fmtDuration(v.total_seconds)}</td>
-                      <td className="px-3 py-2.5">
+                    <tr key={v.id} className="border-b border-rule transition-colors hover:bg-sunken">
+                      <td className="px-3 py-1.5 font-medium first:pl-6">{v.email || "Anonymous"}</td>
+                      <td className="max-w-40 truncate px-3 py-1.5 text-muted">{v.link_name || "Untitled link"}</td>
+                      <td className="data whitespace-nowrap px-3 py-1.5 text-right">{fmtDuration(v.total_seconds)}</td>
+                      <td className="px-3 py-1.5">
                         <CompletionRing fraction={v.completion} />
                       </td>
-                      <td className="data px-3 py-2.5 text-right">{v.downloaded}</td>
-                      <td className="px-3 py-2.5 text-muted last:pr-6">{timeAgo(v.last_seen_at || v.started_at)}</td>
+                      <td className="data whitespace-nowrap px-3 py-1.5 text-right">{v.downloaded}</td>
+                      <td className="px-3 py-1.5 text-muted last:pr-6">{timeAgo(v.last_seen_at || v.started_at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -178,7 +198,7 @@ export default function DocumentDetail() {
               <Button disabled={visitPage <= 1} onClick={() => setVisitPage(visitPage - 1)}>
                 Previous
               </Button>
-              <span className="data text-xs text-muted">
+              <span className="data text-[0.8125rem] text-muted">
                 {visitPage} / {visitPages}
               </span>
               <Button disabled={visitPage >= visitPages} onClick={() => setVisitPage(visitPage + 1)}>

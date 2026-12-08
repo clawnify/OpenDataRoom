@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, FileText, FolderPlus, Plus, Upload, X } from "lucide-react";
+import { FileText, FolderPlus, Plus, Upload, X } from "lucide-react";
 import {
   api,
   fmtDuration,
@@ -21,10 +21,14 @@ import {
   Empty,
   Eyebrow,
   Field,
+  IconButton,
   Input,
   Modal,
+  SectionTitle,
   Segmented,
+  Skeleton,
   Stat,
+  TableSkeleton,
   Toolbar,
   Zone,
 } from "../components/ui";
@@ -58,24 +62,35 @@ export default function DataroomDetail() {
   if (missing) {
     return (
       <>
-        <Toolbar title="Data room not found" />
+        <Toolbar title="Data room not found" back={{ to: "/datarooms", label: "Back to data rooms" }} />
         <Empty title="This data room no longer exists." action={<Button onClick={() => navigate("/datarooms")}>Back to data rooms</Button>} />
       </>
     );
   }
-  if (!room) return <Toolbar title="…" />;
+  if (!room) {
+    return (
+      <>
+        <Toolbar title={<Skeleton className="h-3 w-48" />} back={{ to: "/datarooms", label: "Back to data rooms" }} />
+        <div aria-busy="true" className="space-y-6 p-6">
+          <Skeleton className="h-8 w-72 rounded-[0.625rem]" />
+          <Card>
+            {[0, 1].map((i) => (
+              <Zone key={i}>
+                <Skeleton className="h-3 w-32" />
+                <Skeleton className="mt-4 h-3 w-64" />
+              </Zone>
+            ))}
+          </Card>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
       <Toolbar
-        title={
-          <span className="inline-flex items-center gap-2">
-            <RouterLink to="/datarooms" aria-label="Back to data rooms" className="rounded-sm p-1 text-muted transition-colors hover:bg-sunken hover:text-foreground">
-              <ArrowLeft className="size-4" />
-            </RouterLink>
-            {room.name}
-          </span>
-        }
+        title={room.name}
+        back={{ to: "/datarooms", label: "Back to data rooms" }}
         subtitle={`${room.documents.length} ${room.documents.length === 1 ? "document" : "documents"} · updated ${timeAgo(room.updated_at)}`}
       >
         <Button variant="danger" onClick={() => setConfirmDelete(true)}>
@@ -83,7 +98,7 @@ export default function DataroomDetail() {
         </Button>
         <Button variant="primary" onClick={() => setCreatingLink(true)}>
           <Plus className="size-4" />
-          Create link
+          <span className="sr-only sm:not-sr-only">Create link</span>
         </Button>
       </Toolbar>
 
@@ -188,14 +203,9 @@ function Contents({ room, reload }: { room: RoomDetail; reload: () => Promise<vo
         <Eyebrow
           right={
             deletable ? (
-              <button
-                type="button"
-                aria-label={`Delete folder ${deletable.name}`}
-                className="rounded-sm p-0.5 text-faint transition-colors hover:bg-sunken hover:text-danger"
-                onClick={() => setRemoveFolder(deletable)}
-              >
+              <IconButton label={`Delete folder ${deletable.name}`} tone="danger" align="end" onClick={() => setRemoveFolder(deletable)}>
                 <X className="size-3.5" />
-              </button>
+              </IconButton>
             ) : (
               `${docs.length}`
             )
@@ -204,27 +214,22 @@ function Contents({ room, reload }: { room: RoomDetail; reload: () => Promise<vo
           {title}
         </Eyebrow>
         {docs.length === 0 ? (
-          <p className="mt-3 text-[0.8125rem] text-faint">
+          <p className="mt-2 text-[0.8125rem] text-muted">
             {folderId ? "Empty — pick this folder in the upload picker above." : "No documents at the room home yet."}
           </p>
         ) : (
-          <ul className="mt-3 space-y-1">
+          <ul className="mt-2">
             {docs.map((d) => (
-              <li key={d.id} className="flex items-center gap-2 rounded-sm px-2 py-1.5 transition-colors hover:bg-sunken">
+              <li key={d.id} className="-mx-2 flex h-10 items-center gap-2 rounded-sm px-2 transition-colors hover:bg-sunken">
                 <FileText className="size-4 shrink-0 text-muted" />
                 <RouterLink to={`/documents/${d.id}`} className="link min-w-0 truncate font-medium">
                   {d.name}
                 </RouterLink>
                 <Chip>{d.page_count} pages</Chip>
                 <span className="flex-1" />
-                <button
-                  type="button"
-                  aria-label={`Remove ${d.name} from this data room`}
-                  className="rounded-sm p-1 text-faint transition-colors hover:bg-sunken hover:text-danger"
-                  onClick={() => setRemoveDoc({ id: d.id, name: d.name })}
-                >
+                <IconButton label={`Remove ${d.name} from this data room`} tone="danger" align="end" onClick={() => setRemoveDoc({ id: d.id, name: d.name })}>
                   <X className="size-3.5" />
-                </button>
+                </IconButton>
               </li>
             ))}
           </ul>
@@ -255,7 +260,7 @@ function Contents({ room, reload }: { room: RoomDetail; reload: () => Promise<vo
         {room.folders.length ? (
           <select
             aria-label="Upload into folder"
-            className="h-8 rounded-sm border border-border bg-surface px-2 text-[0.8125rem] text-foreground focus:border-ring focus:outline-none"
+            className="h-7 rounded-sm bg-surface px-2 text-sm text-foreground shadow-raised outline-none hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             value={targetFolder ?? ""}
             onChange={(e) => setTargetFolder(e.target.value || undefined)}
           >
@@ -301,7 +306,7 @@ function Contents({ room, reload }: { room: RoomDetail; reload: () => Promise<vo
             </Field>
           </div>
           <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-            <Button onClick={() => setAddingFolder(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setAddingFolder(false)}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={!folderName.trim()}>
               Add folder
             </Button>
@@ -346,13 +351,13 @@ function Analytics({ roomId }: { roomId: string }) {
   useEffect(() => {
     api.roomAnalytics(roomId).then(setData).catch(() => {});
   }, [roomId]);
-  if (!data) return null;
+  if (!data) return <Skeleton className="h-40 w-full rounded-md" />;
   const t = data.totals;
   return (
     <div className="space-y-6">
       <Card>
         <Zone>
-          <Eyebrow>Room engagement</Eyebrow>
+          <SectionTitle>Room engagement</SectionTitle>
           <div className="mt-4 grid grid-cols-2 gap-6 sm:grid-cols-4">
             <Stat label="Visits" value={t.visits} meta={`${t.unique_viewers} unique ${t.unique_viewers === 1 ? "viewer" : "viewers"}`} />
             <Stat label="Document views" value={t.document_views} meta="documents opened across visits" />
@@ -366,7 +371,7 @@ function Analytics({ roomId }: { roomId: string }) {
         </Zone>
         {data.top_document && data.top_document.per_page.length ? (
           <Zone>
-            <Eyebrow right="avg seconds per page">Most viewed · {data.top_document.name}</Eyebrow>
+            <SectionTitle right="average seconds per page">Most viewed · {data.top_document.name}</SectionTitle>
             <div className="mt-4">
               <PageBarChart perPage={data.top_document.per_page} pageCount={data.top_document.page_count} />
             </div>
@@ -376,32 +381,32 @@ function Analytics({ roomId }: { roomId: string }) {
 
       <section>
         <div className="mb-3">
-          <Eyebrow right={`${data.per_document.length}`}>By document</Eyebrow>
+          <SectionTitle count={data.per_document.length}>By document</SectionTitle>
         </div>
         {data.per_document.length === 0 ? (
           <Empty title="No documents in this room yet" />
         ) : (
           <div className="-mx-6 overflow-x-auto">
-            <table className="w-full text-[0.8125rem]">
+            <table className="w-full text-[0.8125rem] leading-5">
               <thead>
-                <tr className="border-y border-border bg-sunken text-left text-xs font-semibold tracking-[0.04em] text-muted">
-                  <th className="px-3 py-2.5 first:pl-6">Document</th>
-                  <th className="data px-3 py-2.5 text-right">Views</th>
-                  <th className="data px-3 py-2.5 text-right">Avg. time</th>
-                  <th className="px-3 py-2.5 last:pr-6">Completion</th>
+                <tr className="border-b border-border text-left text-muted">
+                  <th className="h-8 whitespace-nowrap px-3 font-medium first:pl-6">Document</th>
+                  <th className="data h-8 whitespace-nowrap px-3 font-medium text-right">Views</th>
+                  <th className="data h-8 whitespace-nowrap px-3 font-medium text-right">Avg. time</th>
+                  <th className="h-8 whitespace-nowrap px-3 font-medium last:pr-6">Completion</th>
                 </tr>
               </thead>
               <tbody>
                 {data.per_document.map((d) => (
-                  <tr key={d.document_id} className="border-b border-border transition-colors hover:bg-sunken">
-                    <td className="px-3 py-2.5 first:pl-6">
+                  <tr key={d.document_id} className="border-b border-rule transition-colors hover:bg-sunken">
+                    <td className="px-3 py-1.5 first:pl-6">
                       <RouterLink to={`/documents/${d.document_id}`} className="link font-medium">
                         {d.name}
                       </RouterLink>
                     </td>
-                    <td className="data px-3 py-2.5 text-right">{d.views}</td>
-                    <td className="data px-3 py-2.5 text-right">{fmtDuration(d.avg_seconds)}</td>
-                    <td className="px-3 py-2.5">{d.views ? <CompletionRing fraction={d.avg_completion} /> : <span className="text-faint">—</span>}</td>
+                    <td className="data whitespace-nowrap px-3 py-1.5 text-right">{d.views}</td>
+                    <td className="data whitespace-nowrap px-3 py-1.5 text-right">{fmtDuration(d.avg_seconds)}</td>
+                    <td className="px-3 py-1.5">{d.views ? <CompletionRing fraction={d.avg_completion} /> : <span className="text-muted">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -419,6 +424,7 @@ function Visitors({ roomId }: { roomId: string }) {
   const [visits, setVisits] = useState<RoomVisit[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     api
       .roomVisits(roomId, page)
@@ -426,9 +432,17 @@ function Visitors({ roomId }: { roomId: string }) {
         setVisits(r.visits);
         setTotal(r.total);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, [roomId, page]);
 
+  if (!loaded) {
+    return (
+      <div className="-mx-6">
+        <TableSkeleton rows={3} />
+      </div>
+    );
+  }
   if (!visits.length) {
     return <Empty title="No visits yet" hint="Create a link on the Links tab and send it — every open lands here." />;
   }
@@ -436,28 +450,28 @@ function Visitors({ roomId }: { roomId: string }) {
   return (
     <>
       <div className="-mx-6 overflow-x-auto">
-        <table className="w-full text-[0.8125rem]">
+        <table className="w-full text-[0.8125rem] leading-5">
           <thead>
-            <tr className="border-y border-border bg-sunken text-left text-xs font-semibold tracking-[0.04em] text-muted">
-              <th className="px-3 py-2.5 first:pl-6">Visitor</th>
-              <th className="px-3 py-2.5">Link</th>
-              <th className="data px-3 py-2.5 text-right">Documents</th>
-              <th className="data px-3 py-2.5 text-right">Duration</th>
-              <th className="px-3 py-2.5">Completion</th>
-              <th className="px-3 py-2.5 last:pr-6">Last viewed</th>
+            <tr className="border-b border-border text-left text-muted">
+              <th className="h-8 whitespace-nowrap px-3 font-medium first:pl-6">Visitor</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium">Link</th>
+              <th className="data h-8 whitespace-nowrap px-3 font-medium text-right">Documents</th>
+              <th className="data h-8 whitespace-nowrap px-3 font-medium text-right">Duration</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium">Completion</th>
+              <th className="h-8 whitespace-nowrap px-3 font-medium last:pr-6">Last viewed</th>
             </tr>
           </thead>
           <tbody>
             {visits.map((v) => (
-              <tr key={v.id} className="border-b border-border transition-colors hover:bg-sunken">
-                <td className="px-3 py-2.5 font-medium first:pl-6">{v.email || "Anonymous"}</td>
-                <td className="max-w-40 truncate px-3 py-2.5 text-muted">{v.link_name || "Untitled link"}</td>
-                <td className="data px-3 py-2.5 text-right">{v.documents_opened}</td>
-                <td className="data px-3 py-2.5 text-right">{fmtDuration(v.total_seconds)}</td>
-                <td className="px-3 py-2.5">
-                  {v.documents_opened ? <CompletionRing fraction={v.avg_completion} /> : <span className="text-faint">—</span>}
+              <tr key={v.id} className="border-b border-rule transition-colors hover:bg-sunken">
+                <td className="px-3 py-1.5 font-medium first:pl-6">{v.email || "Anonymous"}</td>
+                <td className="max-w-40 truncate px-3 py-1.5 text-muted">{v.link_name || "Untitled link"}</td>
+                <td className="data whitespace-nowrap px-3 py-1.5 text-right">{v.documents_opened}</td>
+                <td className="data whitespace-nowrap px-3 py-1.5 text-right">{fmtDuration(v.total_seconds)}</td>
+                <td className="px-3 py-1.5">
+                  {v.documents_opened ? <CompletionRing fraction={v.avg_completion} /> : <span className="text-muted">—</span>}
                 </td>
-                <td className="px-3 py-2.5 text-muted last:pr-6">{timeAgo(v.last_seen_at || v.started_at)}</td>
+                <td className="px-3 py-1.5 text-muted last:pr-6">{timeAgo(v.last_seen_at || v.started_at)}</td>
               </tr>
             ))}
           </tbody>
@@ -468,7 +482,7 @@ function Visitors({ roomId }: { roomId: string }) {
           <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>
             Previous
           </Button>
-          <span className="data text-xs text-muted">
+          <span className="data text-[0.8125rem] text-muted">
             {page} / {pages}
           </span>
           <Button disabled={page >= pages} onClick={() => setPage(page + 1)}>

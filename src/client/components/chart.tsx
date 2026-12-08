@@ -52,7 +52,7 @@ export function PageBarChart({ perPage, pageCount }: { perPage: PageStat[]; page
         {[0, max / 2, max].map((v) => (
           <g key={v}>
             <line x1={AXIS_W} x2={width} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth="1" />
-            <text x={AXIS_W - 6} y={y(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--muted)" className="data">
+            <text x={AXIS_W - 6} y={y(v) + 3.5} textAnchor="end" fontSize="12" fill="var(--muted)" className="data">
               {fmtDuration(v)}
             </text>
           </g>
@@ -94,7 +94,7 @@ export function PageBarChart({ perPage, pageCount }: { perPage: PageStat[]; page
                   x={x + BAR_W / 2}
                   y={y(p.avg_seconds) - 5}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize="12"
                   fill="var(--foreground)"
                   className="data"
                 >
@@ -106,7 +106,7 @@ export function PageBarChart({ perPage, pageCount }: { perPage: PageStat[]; page
                   x={x + BAR_W / 2}
                   y={H - 6}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize="12"
                   fill="var(--muted)"
                   className="data"
                 >
